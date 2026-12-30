@@ -1,0 +1,1 @@
+{ "database": { "rules": "database.rules.json" }, "hosting": { "public": "www", "headers": [{ "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }] } }

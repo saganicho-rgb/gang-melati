@@ -1,0 +1,334 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admin": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "akun": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists()",
+        "nama": {
+          ".validate": "newData.isString() && newData.val().length <= 16 && newData.val().matches(/^[a-z0-9_]+$/) && auth.token.email === newData.val() + '@pemain.example.com'"
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
+    },
+    "nama": {
+      "$n": {
+        ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && auth.token.email === $n + '@pemain.example.com'"
+      }
+    },
+    "gang": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$kode": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "$kode.matches(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/) && newData.hasChildren(['nama','pembuat'])",
+        "nama": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "pembuat": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "w": {
+          ".validate": "newData.isNumber()"
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
+    },
+    "anggota": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$kode": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && newData.val() === true && newData.parent().parent().parent().child('gang').child($kode).exists()",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "gangku": {
+      ".write": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "$kode": {
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "kavling": {
+      ".write": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$kode": {
+        ".read": "auth != null && (root.child('anggota').child($kode).child(auth.uid).exists() || root.child('admin').child(auth.uid).val() === true)",
+        "$p": {
+          ".validate": "$p.matches(/^p[0-7]$/) && newData.isString()",
+          ".write": "auth != null && root.child('anggota').child($kode).child(auth.uid).exists() && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && !newData.exists()))"
+        }
+      }
+    },
+    "warga": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$kode": {
+        ".read": "auth != null && (root.child('anggota').child($kode).child(auth.uid).exists() || root.child('admin').child(auth.uid).val() === true)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('anggota').child($kode).child(auth.uid).exists() && newData.exists() && root.child('kavling').child($kode).child('p' + newData.child('plot').val()).val() === auth.uid",
+          ".validate": "newData.hasChildren(['plot','at','name','look','o','g','c','r','uang'])",
+          "plot": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 14 && newData.val().length > 0"
+          },
+          "look": {
+            "$k": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+            }
+          },
+          "o": {
+            ".validate": "newData.isString() && newData.val().length === 49"
+          },
+          "g": {
+            ".validate": "newData.isString() && newData.val().length === 49"
+          },
+          "c": {
+            ".validate": "newData.isString() && newData.val().length === 49"
+          },
+          "r": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+          },
+          "uang": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && ((root.child('admin').child(auth.uid).val() === true) || (data.exists() ? newData.val() <= data.val() + 12000000 : newData.val() <= 1000000))"
+          },
+          "energi": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "kenyang": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "kerja": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "stok": {
+            "$b": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999"
+            }
+          },
+          "tas": {
+            "$b": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999"
+            }
+          },
+          "kend": {
+            "$v": {
+              ".validate": "newData.hasChildren(['t','c'])",
+              "t": {
+                ".validate": "newData.val() === 'mobil' || newData.val() === 'motor' || newData.val() === 'sepeda'"
+              },
+              "c": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
+              },
+              "$x": {
+                ".validate": false
+              }
+            }
+          },
+          "tani": {
+            "$b": {
+              "t": {
+                ".validate": "newData.isNumber()"
+              },
+              "w": {
+                ".validate": "newData.isNumber()"
+              },
+              "$x": {
+                ".validate": false
+              }
+            }
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "dunia": {
+      "$kode": {
+        ".read": "auth != null && (root.child('anggota').child($kode).child(auth.uid).exists() || root.child('admin').child(auth.uid).val() === true)",
+        "pintu": {
+          "$p": {
+            "$i": {
+              "b": {
+                ".write": "auth != null && root.child('anggota').child($kode).child(auth.uid).exists() && (root.child('kavling').child($kode).child($p).val() === auth.uid || newData.val() === 0 || newData.parent().child('k').val() !== 1)",
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "k": {
+                ".write": "auth != null && root.child('kavling').child($kode).child($p).val() === auth.uid",
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              }
+            }
+          }
+        },
+        "v": {
+          "$v": {
+            ".write": "auth != null && root.child('anggota').child($kode).child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['x','y','d'])",
+            "x": {
+              ".validate": "newData.isNumber() && newData.val() >= -60 && newData.val() <= 80"
+            },
+            "y": {
+              ".validate": "newData.isNumber() && newData.val() >= -60 && newData.val() <= 60"
+            },
+            "d": {
+              ".validate": "newData.isNumber()"
+            },
+            "by": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "$x": {
+              ".validate": false
+            }
+          }
+        },
+        "kunci": {
+          "$v": {
+            ".write": "auth != null && root.child('anggota').child($kode).child(auth.uid).exists() && root.child('warga').child($kode).child(auth.uid).child('kend').child($v).exists()",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          }
+        }
+      }
+    },
+    "hadir": {
+      "$kode": {
+        ".read": "auth != null && (root.child('anggota').child($kode).child(auth.uid).exists() || root.child('admin').child(auth.uid).val() === true)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('anggota').child($kode).child(auth.uid).exists()",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 14"
+          },
+          "l": {
+            "$k": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+            }
+          },
+          "p": {
+            "$i": {
+              ".validate": "newData.isNumber()"
+            }
+          },
+          "k": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "s": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2"
+          },
+          "emo": {
+            ".validate": "newData.isString() && newData.val().length <= 2"
+          },
+          "say": {
+            "t": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "i": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$x": {
+              ".validate": false
+            }
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "obrolan": {
+      "$kode": {
+        ".read": "auth != null && (root.child('anggota').child($kode).child(auth.uid).exists() || root.child('admin').child(auth.uid).val() === true)",
+        "$id": {
+          ".write": "auth != null && root.child('anggota').child($kode).child(auth.uid).exists() && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['u','n','t','w'])",
+          "u": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 14"
+          },
+          "t": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "w": {
+            ".validate": "newData.val() <= now"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "pribadi": {
+      "$kode": {
+        "$ke": {
+          ".read": "auth != null && auth.uid === $ke",
+          "$id": {
+            ".write": "auth != null && root.child('anggota').child($kode).child(auth.uid).exists() && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['u','n','t','w'])",
+            "u": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 14"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "w": {
+              ".validate": "newData.val() <= now"
+            },
+            "$x": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "kiriman": {
+      "$kode": {
+        "$ke": {
+          ".read": "auth != null && auth.uid === $ke",
+          "$id": {
+            ".write": "auth != null && ((auth.uid === $ke && !newData.exists()) || (root.child('anggota').child($kode).child(auth.uid).exists() && !data.exists() && $ke !== auth.uid && root.child('anggota').child($kode).child($ke).exists() && newData.child('u').val() === auth.uid))",
+            "u": {
+              ".validate": "newData.isString()"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 14"
+            },
+            "j": {
+              ".validate": "newData.isNumber() && newData.val() >= 1000 && newData.val() <= 10000000"
+            },
+            "w": {
+              ".validate": "newData.val() <= now"
+            },
+            "$x": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
