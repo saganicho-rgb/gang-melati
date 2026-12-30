@@ -1,0 +1,43 @@
+name: Buat game
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Periksa firebaseConfig
+        run: grep -q databaseURL <(grep -v '^//' www/firebase-config.js) || echo "::warning::firebase-config.js masih kosong, jadi APK ini berjalan dalam mode preview."
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v6
+        with: { path: ~/.android/debug.keystore, key: kunci-apk-gang-melati }
+      - name: Siapkan kunci APK
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Buat proyek Android
+        run: |
+          npm install
+          npx cap add android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in android/app/src/main/res/mipmap-*; do cp www/ikon/192.png $d/ic_launcher.png; cp www/ikon/192.png $d/ic_launcher_round.png; done
+      - name: Buat APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../Gang-Melati.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: Gang-Melati-APK, path: Gang-Melati.apk }
+  web:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: www }
+      - id: d
+        uses: actions/deploy-pages@v5
